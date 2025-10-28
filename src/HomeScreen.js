@@ -80,16 +80,33 @@ function HomeScreen() {
     setSelectedDate(d);
   };
 
-  const copyToClipboardTamil = () => {
-    if (!currentVerse) return;
+  // Copy Tamil + English verse (always fetches verse for current selected date)
+const copyToClipboardTamil = () => {
+  // Get current MM-DD from selected date
+  const mm = String(selectedDate.getMonth() + 1).padStart(2, '0');
+  const dd = String(selectedDate.getDate()).padStart(2, '0');
+  const selectedMMDD = `${mm}-${dd}`;
 
-    const text = `🕊 இன்றைய வேத வசனம் 🕊
-    
-${boldify(currentVerse.tamRef)}
-${currentVerse.tamVerse}
+  // Find the matching verse
+  let verse = items.find(v => formatMonthDay(v.date) === selectedMMDD);
 
-${boldify(currentVerse.engRef)}
-${currentVerse.engVerse}
+  // Handle leap year fallback
+  if (!verse && selectedMMDD === "02-29") {
+    verse = items.find(v => formatMonthDay(v.date) === "02-28");
+  }
+
+  if (!verse) {
+    alert("No verse found for this date!");
+    return;
+  }
+
+  const text = `🕊 இன்றைய வேத வசனம் 🕊
+  
+${boldify(verse.tamRef)}
+${verse.tamVerse}
+
+${boldify(verse.engRef)}
+${verse.engVerse}
 
 Good Morning 😇 Have a blessed day ahead!
 
@@ -97,17 +114,30 @@ Let's pray for World Peace! 🌏
 
 Stay blessed ever! May LORD bless you abundantly! ✨`;
 
-    navigator.clipboard.writeText(text);
-    alert("Tamil + English Verse copied!");
-  };
+  navigator.clipboard.writeText(text);
+  alert(`Verse copied for ${selectedMMDD}!`);
+};
 
-  const copyToClipboardEnglish = () => {
-    if (!currentVerse) return;
+// Copy English-only verse (always fetches verse for current selected date)
+const copyToClipboardEnglish = () => {
+  const mm = String(selectedDate.getMonth() + 1).padStart(2, '0');
+  const dd = String(selectedDate.getDate()).padStart(2, '0');
+  const selectedMMDD = `${mm}-${dd}`;
 
-    const text = `🕊 Bible Verse for the Day 🕊
+  let verse = items.find(v => formatMonthDay(v.date) === selectedMMDD);
+  if (!verse && selectedMMDD === "02-29") {
+    verse = items.find(v => formatMonthDay(v.date) === "02-28");
+  }
 
-${boldify(currentVerse.engRef)}
-${currentVerse.engVerse}
+  if (!verse) {
+    alert("No verse found for this date!");
+    return;
+  }
+
+  const text = `🕊 Bible Verse for the Day 🕊
+
+${boldify(verse.engRef)}
+${verse.engVerse}
 
 Good Morning 😇 Have a blessed day ahead!
 
@@ -115,9 +145,9 @@ Let's pray for World Peace! 🌏
 
 Stay blessed ever! May LORD bless you abundantly! ✨`;
 
-    navigator.clipboard.writeText(text);
-    alert("English Verse copied!");
-  };
+  navigator.clipboard.writeText(text);
+  alert(`English verse copied for ${selectedMMDD}!`);
+};
 
   if (loading) return <div>Loading verses...</div>;
   if (error) return <div>{error}</div>;
