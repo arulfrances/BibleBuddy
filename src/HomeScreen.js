@@ -9,6 +9,11 @@ function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedTamVerse, setEditedTamVerse] = useState('');
+  const [editedEngVerse, setEditedEngVerse] = useState('');
+  const [editedTamRef, setEditedTamRef] = useState('');
+  const [editedEngRef, setEditedEngRef] = useState('');
 
   // Convert raw MM-DD, excel date, or yyyy-mm-dd to MM-DD
   function formatMonthDay(value) {
@@ -149,6 +154,54 @@ Stay blessed ever! May LORD bless you abundantly! ✨`;
   alert(`English verse copied for ${selectedMMDD}!`);
 };
 
+  const handleEdit = () => {
+    if (currentVerse) {
+      setEditedTamVerse(currentVerse.tamVerse);
+      setEditedEngVerse(currentVerse.engVerse);
+      setEditedTamRef(currentVerse.tamRef);
+      setEditedEngRef(currentVerse.engRef);
+      setIsEditing(true);
+    }
+  };
+
+  const handleSave = () => {
+    const updatedItems = items.map(item => {
+      if (item === currentVerse) {
+        return {
+          ...item,
+          tamVerse: editedTamVerse,
+          engVerse: editedEngVerse,
+          tamRef: editedTamRef,
+          engRef: editedEngRef
+        };
+      }
+      return item;
+    });
+    setItems(updatedItems);
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    setIsEditing(false);
+  };
+
+  const downloadUpdatedExcel = () => {
+    const ws = XLSX.utils.json_to_sheet([
+      { A: 'Date', B: 'English Chapter', C: 'English Verse', D: 'Tamil Chapter', E: 'Tamil Verse' },
+      ...items.map(item => ({
+        A: item.date,
+        B: item.engRef,
+        C: item.engVerse,
+        D: item.tamRef,
+        E: item.tamVerse
+      }))
+    ], { header: ['A', 'B', 'C', 'D', 'E'] });
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Verses');
+    XLSX.writeFile(wb, 'HolyVerses-Updated.xlsx');
+  };
+
   if (loading) return <div>Loading verses...</div>;
   if (error) return <div>{error}</div>;
 
@@ -172,54 +225,158 @@ Stay blessed ever! May LORD bless you abundantly! ✨`;
             textAlign: "center"
           }}
         >
+          {/* Edit Icon */}
+          {!isEditing && (
+            <div style={{ textAlign: "right", marginBottom: "1em" }}>
+              <button
+                onClick={handleEdit}
+                style={{
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: "1.5em"
+                }}
+                title="Edit Verse"
+              >
+                ✏️
+              </button>
+            </div>
+          )}
+
           {/* Tamil Section */}
           <div style={{ marginTop: "0.6em", fontSize: "1em", color: "#7e6a37", fontWeight: 500 }}>
-            {currentVerse.tamRef}
+            {isEditing ? (
+              <input
+                type="text"
+                value={editedTamRef}
+                onChange={(e) => setEditedTamRef(e.target.value)}
+                style={{ width: "100%", fontSize: "1em", padding: "0.5em" }}
+                placeholder="Tamil Reference"
+              />
+            ) : (
+              currentVerse.tamRef
+            )}
           </div>
           <div style={{ fontSize: "1.25em", color: "#40007d", fontWeight: 600, marginBottom: "0.5em" }}>
-            {currentVerse.tamVerse}
+            {isEditing ? (
+              <textarea
+                value={editedTamVerse}
+                onChange={(e) => setEditedTamVerse(e.target.value)}
+                style={{ width: "100%", minHeight: "100px", fontSize: "1.25em" }}
+                placeholder="Tamil Verse"
+              />
+            ) : (
+              currentVerse.tamVerse
+            )}
           </div>
 
           {/* English Section */}
           <div style={{ marginTop: "0.6em", fontSize: "1em", color: "#7e6a37", fontWeight: 500 }}>
-            {currentVerse.engRef}
+            {isEditing ? (
+              <input
+                type="text"
+                value={editedEngRef}
+                onChange={(e) => setEditedEngRef(e.target.value)}
+                style={{ width: "100%", fontSize: "1em", padding: "0.5em" }}
+                placeholder="English Reference"
+              />
+            ) : (
+              currentVerse.engRef
+            )}
           </div>
           <div style={{ fontSize: "1.1em", color: "#007a5a", marginTop: "0.3em" }}>
-            {currentVerse.engVerse}
+            {isEditing ? (
+              <textarea
+                value={editedEngVerse}
+                onChange={(e) => setEditedEngVerse(e.target.value)}
+                style={{ width: "100%", minHeight: "100px", fontSize: "1.1em" }}
+                placeholder="English Verse"
+              />
+            ) : (
+              currentVerse.engVerse
+            )}
           </div>
 
-          {/* Copy Buttons */}
-          <div style={{ display: "flex", justifyContent: "center", gap: "1em", marginTop: "1.5em" }}>
-            <button
-              onClick={copyToClipboardTamil}
-              style={{
-                backgroundColor: "#7c3aed",
-                color: "white",
-                border: "none",
-                borderRadius: "8px",
-                padding: "0.5em 1.2em",
-                cursor: "pointer",
-                fontWeight: 500
-              }}
-            >
-              Copy Tamil + English
-            </button>
+          {/* Buttons */}
+          {isEditing ? (
+            <div style={{ display: "flex", justifyContent: "center", gap: "1em", marginTop: "1.5em" }}>
+              <button
+                onClick={handleSave}
+                style={{
+                  backgroundColor: "#28a745",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "8px",
+                  padding: "0.5em 1.2em",
+                  cursor: "pointer",
+                  fontWeight: 500
+                }}
+              >
+                Save
+              </button>
+              <button
+                onClick={handleCancel}
+                style={{
+                  backgroundColor: "#dc3545",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "8px",
+                  padding: "0.5em 1.2em",
+                  cursor: "pointer",
+                  fontWeight: 500
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: "flex", justifyContent: "center", gap: "1em", marginTop: "1.5em" }}>
+              <button
+                onClick={copyToClipboardTamil}
+                style={{
+                  backgroundColor: "#7c3aed",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "8px",
+                  padding: "0.5em 1.2em",
+                  cursor: "pointer",
+                  fontWeight: 500
+                }}
+              >
+                Copy Tamil + English
+              </button>
 
-            <button
-              onClick={copyToClipboardEnglish}
-              style={{
-                backgroundColor: "#059669",
-                color: "white",
-                border: "none",
-                borderRadius: "8px",
-                padding: "0.5em 1.2em",
-                cursor: "pointer",
-                fontWeight: 500
-              }}
-            >
-              Copy English Only
-            </button>
-          </div>
+              <button
+                onClick={copyToClipboardEnglish}
+                style={{
+                  backgroundColor: "#059669",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "8px",
+                  padding: "0.5em 1.2em",
+                  cursor: "pointer",
+                  fontWeight: 500
+                }}
+              >
+                Copy English Only
+              </button>
+
+              <button
+                onClick={downloadUpdatedExcel}
+                style={{
+                  backgroundColor: "#007bff",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "8px",
+                  padding: "0.5em 1.2em",
+                  cursor: "pointer",
+                  fontWeight: 500
+                }}
+              >
+                Download Updated Excel
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div>No verse found for this date.</div>
